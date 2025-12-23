@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="a.css">
+
+<script src="https://unpkg.com/ml5@0.4.3/dist/ml5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/webcamjs/1.0.26/webcam.js"></script>
+
+<title>Control de Acceso</title>
+</head>
+
+<body style="text-align:center; font-family:Arial">
+
+<h1>Control de acceso</h1>
+
+<div id="camera"></div>
+<br>
+<div id="result"></div>
+<br>
+
+<button onclick="tomarFoto()">📸 Tomar foto</button>
+<button onclick="analizar()">🔍 Analizar</button>
+
+<h2 id="estado">Esperando acción...</h2>
+
+<script>
+let modeloListo = false;
+
+// CÁMARA
+Webcam.set({
+  width:320,
+  height:240,
+  image_format:'png',
+  png_quality:90
+});
+Webcam.attach('#camera');
+
+// TOMAR FOTO
+function tomarFoto(){
+  Webcam.snap(function(data_uri){
+    document.getElementById("result").innerHTML =
+      "<img id='captured_image' src='"+data_uri+"'>";
+    document.getElementById("estado").innerHTML = "📷 Foto tomada";
+  });
+}
+
+// CARGAR MODELO (CAMBIA SOLO ESTA URL)
+const classifier = ml5.imageClassifier(
+  "https://teachablemachine.withgoogle.com/models/TU_MODELO/model.json",
+  function(){
+    modeloListo = true;
+    document.getElementById("estado").innerHTML =
+      "✅ Modelo cargado";
+  }
+);
+
+// ANALIZAR
+function analizar(){
+  if(!modeloListo){
+    document.getElementById("estado").innerHTML =
+      "⏳ El modelo aún no carga";
+    return;
+  }
+
+  let img = document.getElementById("captured_image");
+  if(!img){
+    document.getElementById("estado").innerHTML =
+      "⚠️ Primero toma una foto";
+    return;
+  }
+
+  classifier.classify(img, resultado);
+}
+
+// RESULTADO FINAL
+function resultado(error, results){
+  if(error){
+    document.getElementById("estado").innerHTML =
+      "❌ Error al analizar";
+    return;
+  }
+
+  if(results[0].confidence >= 0.6){
+    document.getElementById("estado").innerHTML =
+      "✅ ACCESO APROBADO";
+  } else {
+    document.getElementById("estado").innerHTML =
+      "❌ ACCESO DENEGADO";
+  }
+}
+</script>
+
+</body>
+</html>
